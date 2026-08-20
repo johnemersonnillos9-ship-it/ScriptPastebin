@@ -41,7 +41,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
         onLoginSuccess(data.token);
         onClose();
       } else {
-        setError(data.error || 'Incorrect passcode. Try "admin123" if default.');
+        setError(data.error || 'Incorrect passcode. Please try again.');
       }
     } catch (err) {
       setError('Network error. Please try again.');
@@ -87,15 +87,11 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password..."
+                placeholder="Enter admin password..."
                 autoFocus
                 className="w-full bg-zinc-950 text-sm text-zinc-100 placeholder-zinc-500 pl-10 pr-4 py-2.5 rounded-xl border border-zinc-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50"
               />
             </div>
-            <p className="mt-2 text-[11px] text-zinc-400 bg-zinc-950/80 p-2.5 rounded-lg border border-zinc-800/80">
-              💡 <span className="font-semibold text-emerald-400">Default Passcode:</span> <code className="bg-zinc-800 px-1 py-0.5 rounded text-emerald-300">admin123</code>
-              <span className="block mt-0.5 text-zinc-500">You can customize or change this anytime after logging in.</span>
-            </p>
           </div>
 
           {error && (

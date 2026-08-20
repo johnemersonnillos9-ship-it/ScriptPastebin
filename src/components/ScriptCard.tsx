@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Copy, Check, Eye, Heart, Smartphone, Monitor, ShieldCheck, Sparkles, Pin, Edit3, Trash2, Code2, Clock } from 'lucide-react';
+import { 
+  Copy, Check, Eye, Heart, Smartphone, Monitor, ShieldCheck, 
+  Sparkles, Pin, Edit3, Trash2, Code2, Clock, CheckCircle2, Camera
+} from 'lucide-react';
 import { ScriptPost } from '../types';
 
 interface ScriptCardProps {
@@ -7,6 +10,7 @@ interface ScriptCardProps {
   onSelectPost: (post: ScriptPost) => void;
   onCopyScript: (post: ScriptPost) => void;
   onLikePost?: (postId: string) => void;
+  onViewProof?: (post: ScriptPost) => void;
   isAdmin?: boolean;
   onEditPost?: (post: ScriptPost) => void;
   onDeletePost?: (postId: string) => void;
@@ -51,6 +55,7 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
   onSelectPost,
   onCopyScript,
   onLikePost,
+  onViewProof,
   isAdmin,
   onEditPost,
   onDeletePost
@@ -58,6 +63,8 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
   const [copied, setCopied] = useState(false);
   const [liked, setLiked] = useState(false);
   const [imageError, setImageError] = useState(false);
+
+  const isVerified = post.isVerifiedLegit !== false; // Default true or explicit
 
   const relativeUpdated = getRelativeTime(post.updatedAt || post.createdAt);
   const fullUpdatedDate = new Date(post.updatedAt || post.createdAt || Date.now()).toLocaleString();
@@ -68,6 +75,15 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
     setCopied(true);
     onCopyScript(post);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleViewProof = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onViewProof) {
+      onViewProof(post);
+    } else {
+      onSelectPost(post);
+    }
   };
 
   const handleLike = (e: React.MouseEvent) => {
@@ -100,7 +116,7 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
   return (
     <div 
       onClick={() => onSelectPost(post)}
-      className="group relative bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800/90 hover:border-zinc-700 rounded-2xl overflow-hidden transition-all duration-200 flex flex-col cursor-pointer shadow-lg hover:shadow-xl hover:shadow-emerald-950/20"
+      className="group relative bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800/90 hover:border-emerald-500/40 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col cursor-pointer shadow-lg hover:shadow-xl hover:shadow-emerald-950/30 hover:-translate-y-1 animate-fadeInUp"
     >
       {/* Top Banner Image Container */}
       <div className="relative h-48 w-full bg-zinc-950 overflow-hidden">
@@ -153,8 +169,8 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
       {/* Content Area */}
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
         <div>
-          {/* Metadata Row: Last Updated Timestamp & Author */}
-          <div className="flex items-center justify-between text-[11px] mb-2 text-zinc-400">
+          {/* Metadata Row: Last Updated Timestamp & Author & Legit Badge */}
+          <div className="flex items-center justify-between text-[11px] mb-2 text-zinc-400 flex-wrap gap-1.5">
             <span 
               className="inline-flex items-center gap-1 text-emerald-400/90 font-medium bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/20"
               title={`Last Updated: ${fullUpdatedDate}`}
@@ -162,9 +178,23 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
               <Clock className="w-3 h-3 text-emerald-400" />
               <span>Updated {relativeUpdated}</span>
             </span>
-            <span className="text-zinc-500 text-[11px]">
-              by <span className="text-zinc-400 font-medium">{post.author || 'Admin'}</span>
-            </span>
+
+            {isVerified ? (
+              <button
+                type="button"
+                onClick={handleViewProof}
+                className="inline-flex items-center gap-1 bg-gradient-to-r from-emerald-950/90 to-teal-950/90 hover:from-emerald-900 hover:to-teal-900 text-emerald-300 hover:text-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/40 shadow-sm transition-all hover:scale-105"
+                title="Click to inspect verified screenshot proof"
+              >
+                <CheckCircle2 className="w-3 h-3 text-emerald-400 fill-emerald-500/20" />
+                <span>100% LEGIT</span>
+                {post.proofImageUrl && <Camera className="w-2.5 h-2.5 text-teal-300 ml-0.5" />}
+              </button>
+            ) : (
+              <span className="text-zinc-500 text-[11px]">
+                by <span className="text-zinc-400 font-medium">{post.author || 'Admin'}</span>
+              </span>
+            )}
           </div>
 
           {/* Post Title */}

@@ -15,12 +15,23 @@ import { ChangePasswordModal } from './components/ChangePasswordModal';
 import { InfoModal, InfoModalType } from './components/InfoModal';
 import { SuggestScriptModal } from './components/SuggestScriptModal';
 import { AdminSuggestionsModal } from './components/AdminSuggestionsModal';
-import { ScriptSuggestion } from './types';
+import { DonationModal } from './components/DonationModal';
+import { DonationCard } from './components/DonationCard';
+import { AIAssistantWidget } from './components/AIAssistantWidget';
+import { AntiBotShieldModal } from './components/AntiBotShieldModal';
+import { CaptchaGatewayScreen } from './components/CaptchaGatewayScreen';
+import { ProofImageModal } from './components/ProofImageModal';
+import { CyberDeleteModal } from './components/CyberDeleteModal';
+import { GuidePageView } from './components/GuidePageView';
+import { CustomCursor } from './components/CustomCursor';
+import { ScriptSuggestion, DonationConfig } from './types';
 import { autoDetectScriptDetails } from './utils/scriptAutoDetector';
+import { getScriptsFromFirestore } from './lib/firebase';
 
 export default function App() {
   const [posts, setPosts] = useState<ScriptPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [firestoreError, setFirestoreError] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedExecutorFilter, setSelectedExecutorFilter] = useState<string>('All');
@@ -30,6 +41,8 @@ export default function App() {
   // Modals & Admin State
   const [selectedPost, setSelectedPost] = useState<ScriptPost | null>(null);
   const [activeArticle, setActiveArticle] = useState<ScriptPost | null>(null);
+  const [isGuideViewOpen, setIsGuideViewOpen] = useState(false);
+  const [deletingPost, setDeletingPost] = useState<ScriptPost | null>(null);
   const [infoModalType, setInfoModalType] = useState<InfoModalType | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminToken, setAdminToken] = useState('');
@@ -38,9 +51,29 @@ export default function App() {
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isSuggestModalOpen, setIsSuggestModalOpen] = useState(false);
   const [isAdminSuggestionsOpen, setIsAdminSuggestionsOpen] = useState(false);
+  const [isShieldModalOpen, setIsShieldModalOpen] = useState(false);
+  const [isGatewayPassed, setIsGatewayPassed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('scriptpastebin_human_verified') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [editingPost, setEditingPost] = useState<ScriptPost | null>(null);
+  const [proofModalPost, setProofModalPost] = useState<ScriptPost | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [stats, setStats] = useState<SiteStats | null>(null);
+  
+  // Donation Config & Modal State
+  const [isDonationModalOpen, setIsDonationModalOpen] = useState(false);
+  const [donationConfig, setDonationConfig] = useState<DonationConfig>({
+    enabled: true,
+    name: 'J.E',
+    number: '',
+    userId: '',
+    note: 'Voluntary tips help keep all Roblox scripts updated, verified, and free 24/7!',
+    qrImageUrl: '/src/assets/images/real_gcash_qr_1787075430202.jpg'
+  });
 
   // Show floating toast
   const triggerToast = (msg: string) => {
@@ -50,17 +83,82 @@ export default function App() {
     }, 2500);
   };
 
-  // Fetch posts from backend
+  // Fetch site config (including GCash donation settings)
+  const fetchConfig = async () => {
+    try {
+      const res = await fetch('/api/config');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.donation) {
+          setDonationConfig(data.donation);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch site config:', err);
+    }
+  };
+
+  // Admin: Update GCash donation settings
+  const handleUpdateDonationConfig = async (updated: Partial<DonationConfig>): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({ donation: updated })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.config?.donation) {
+          setDonationConfig(data.config.donation);
+        }
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error('Failed to update donation config:', err);
+      return false;
+    }
+  };
+
+  // Fetch scripts from Cloud Firestore
   const fetchPosts = async () => {
     try {
       setLoading(true);
+      setFirestoreError(null);
+      
+      // 1. Fetch from server API (which fetches directly from Firestore Cloud 'scripts' collection)
       const res = await fetch('/api/posts');
       if (res.ok) {
         const data = await res.json();
         setPosts(data);
+        return;
       }
-    } catch (err) {
-      console.error('Failed to fetch posts:', err);
+
+      // 2. Direct client fallback using Firebase Web SDK
+      const cloudScripts = await getScriptsFromFirestore();
+      if (cloudScripts && cloudScripts.length > 0) {
+        setPosts(cloudScripts);
+        return;
+      }
+
+      throw new Error(`Server returned ${res.status}: ${res.statusText}`);
+    } catch (err: any) {
+      console.error('Failed to fetch scripts from Cloud Firestore:', err);
+      // Try direct client SDK one last time if server request failed
+      try {
+        const directScripts = await getScriptsFromFirestore();
+        if (directScripts && directScripts.length > 0) {
+          setPosts(directScripts);
+          setFirestoreError(null);
+          return;
+        }
+      } catch (directErr: any) {
+        console.error('Direct Firestore query error:', directErr);
+      }
+      setFirestoreError(err?.message || 'Unable to connect to Cloud Firestore. Please check your internet connection or try again.');
     } finally {
       setLoading(false);
     }
@@ -103,6 +201,38 @@ export default function App() {
 
     fetchPosts();
     fetchStats();
+    fetchConfig();
+
+    // Hidden Auto-Sync Mechanism: Silently fetch latest scripts & stats every 5 minutes (300,000 ms)
+    const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+    const autoSyncTimer = setInterval(() => {
+      // Silent background fetch without triggering global loading spinners
+      fetch('/api/posts')
+        .then(res => {
+          if (res.ok) return res.json();
+          throw new Error('Server fetch error');
+        })
+        .then((latestScripts: ScriptPost[]) => {
+          if (Array.isArray(latestScripts) && latestScripts.length > 0) {
+            setPosts(latestScripts);
+            setFirestoreError(null);
+          }
+        })
+        .catch(async () => {
+          try {
+            const direct = await getScriptsFromFirestore();
+            if (direct && direct.length > 0) {
+              setPosts(direct);
+            }
+          } catch (e) {}
+        });
+
+      // Background refresh for stats
+      fetch('/api/stats')
+        .then(res => res.ok ? res.json() : null)
+        .then(data => { if (data) setStats(data); })
+        .catch(() => {});
+    }, AUTO_SYNC_INTERVAL_MS);
 
     // Check URL hash to open specific post or default article
     const hash = window.location.hash.replace('#', '');
@@ -117,6 +247,10 @@ export default function App() {
         })
         .catch(() => {});
     }
+
+    return () => {
+      clearInterval(autoSyncTimer);
+    };
   }, []);
 
   // Filter and sort posts
@@ -260,12 +394,18 @@ export default function App() {
     }
   };
 
-  // Admin: Delete Post
-  const handleDeletePost = async (postId: string) => {
-    if (!confirm('Are you sure you want to delete this script post?')) return;
+  // Admin: Request Delete Post (Opens Awesome Cyber Delete Modal)
+  const handleDeletePost = (postId: string) => {
+    const target = posts.find(p => p.id === postId) || (activeArticle?.id === postId ? activeArticle : null);
+    if (target) {
+      setDeletingPost(target);
+    }
+  };
 
+  // Admin: Execute Cyber Delete from Firestore & State
+  const handleConfirmCyberDelete = async (post: ScriptPost) => {
     try {
-      const res = await fetch(`/api/admin/posts/${postId}`, {
+      const res = await fetch(`/api/admin/posts/${post.id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${adminToken}`
@@ -273,12 +413,22 @@ export default function App() {
       });
 
       if (res.ok) {
-        triggerToast('Script post deleted.');
-        setPosts(prev => prev.filter(p => p.id !== postId));
+        triggerToast(`🔥 Obliterated "${post.title.substring(0, 20)}..." from Firestore!`);
+        setPosts(prev => prev.filter(p => p.id !== post.id));
+        if (activeArticle && activeArticle.id === post.id) {
+          setActiveArticle(null);
+          window.location.hash = '';
+        }
+        if (selectedPost && selectedPost.id === post.id) {
+          setSelectedPost(null);
+        }
         fetchStats();
+      } else {
+        const d = await res.json();
+        alert(d.error || 'Failed to delete script document');
       }
-    } catch (err) {
-      alert('Failed to delete script');
+    } catch (err: any) {
+      alert('Failed to delete script: ' + err.message);
     }
   };
 
@@ -346,6 +496,11 @@ export default function App() {
 
   const executorList = ['All', 'Delta', 'Fluxus', 'Arceus X', 'Codex', 'Wave', 'Solara'];
 
+  // Pre-entry hCaptcha / Cloudflare-style Anti-Bot Gate
+  if (!isGatewayPassed) {
+    return <CaptchaGatewayScreen onVerified={() => setIsGatewayPassed(true)} />;
+  }
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
       
@@ -363,13 +518,15 @@ export default function App() {
         onSelectCategory={(cat) => {
           setActiveCategory(cat);
           setActiveArticle(null);
+          setIsGuideViewOpen(false);
           window.location.hash = '';
         }}
         searchQuery={searchQuery}
         onSearchChange={(q) => {
           setSearchQuery(q);
-          if (q && activeArticle) {
+          if (q) {
             setActiveArticle(null);
+            setIsGuideViewOpen(false);
           }
         }}
         isAdmin={isAdmin}
@@ -379,10 +536,24 @@ export default function App() {
         onOpenChangePassword={() => setIsChangePasswordOpen(true)}
         onOpenSuggestModal={() => setIsSuggestModalOpen(true)}
         onOpenAdminSuggestions={() => setIsAdminSuggestionsOpen(true)}
+        onOpenDonation={() => setIsDonationModalOpen(true)}
+        onOpenGuide={() => {
+          setIsGuideViewOpen(true);
+          setActiveArticle(null);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
-      {/* Main Content Area */}
-      {activeArticle ? (
+      {/* Main Content Area: Guide View, Article View, or Home Grid */}
+      {isGuideViewOpen ? (
+        <GuidePageView
+          onBackToHome={() => setIsGuideViewOpen(false)}
+          onExploreScripts={() => {
+            setIsGuideViewOpen(false);
+            setActiveCategory('All');
+          }}
+        />
+      ) : activeArticle ? (
         <ArticlePageView
           post={activeArticle}
           allPosts={posts}
@@ -396,12 +567,15 @@ export default function App() {
           onEditPost={handleOpenEditPost}
           onDeletePost={handleDeletePost}
           onOpenInfoModal={(type) => setInfoModalType(type)}
+          donationConfig={donationConfig}
+          onOpenDonation={() => setIsDonationModalOpen(true)}
+          onTriggerToast={triggerToast}
         />
       ) : (
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         
         {/* Hero Section Banner */}
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900/90 to-zinc-950 border border-zinc-800 p-6 sm:p-8 mb-8 shadow-2xl">
+        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900/90 to-zinc-950 border border-zinc-800 p-6 sm:p-8 mb-6 shadow-2xl">
           <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-1/3 -mb-8 w-64 h-64 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -441,6 +615,15 @@ export default function App() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Top Voluntary GCash QR Tip Banner */}
+        <div className="mb-6">
+          <DonationCard
+            donationConfig={donationConfig}
+            onOpenModal={() => setIsDonationModalOpen(true)}
+            onTriggerToast={triggerToast}
+          />
         </div>
 
         {/* Filters and Controls Bar */}
@@ -557,6 +740,27 @@ export default function App() {
           </div>
         </div>
 
+        {/* Firestore Connection Error Notice */}
+        {firestoreError && (
+          <div className="mb-6 p-4 rounded-2xl bg-rose-950/40 border border-rose-800/80 text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-rose-900/60 border border-rose-700/50 flex items-center justify-center flex-shrink-0">
+                <Info className="w-4 h-4 text-rose-300" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-rose-100">Cloud Firestore Connection Notice</div>
+                <div className="text-xs text-rose-300/90">{firestoreError}</div>
+              </div>
+            </div>
+            <button
+              onClick={() => fetchPosts()}
+              className="px-3.5 py-1.5 rounded-xl bg-rose-800 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors self-end sm:self-auto"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Retry Sync
+            </button>
+          </div>
+        )}
+
         {/* Results Counter */}
         <div className="flex items-center justify-between mb-4 px-1">
           <div className="text-xs sm:text-sm font-semibold text-zinc-400">
@@ -580,6 +784,7 @@ export default function App() {
                 onSelectPost={handleSelectPost}
                 onCopyScript={handleCopyScript}
                 onLikePost={handleLikePost}
+                onViewProof={(p) => setProofModalPost(p)}
                 isAdmin={isAdmin}
                 onEditPost={handleOpenEditPost}
                 onDeletePost={handleDeletePost}
@@ -620,7 +825,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Suggestion Callout Banner */}
+        {/* Bottom Suggestion Callout Banner */}
         <div className="mt-12 mb-4 bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-zinc-950 border border-zinc-800 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
           <div className="flex items-center gap-4 text-center sm:text-left">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 mx-auto sm:mx-0">
@@ -667,8 +872,17 @@ export default function App() {
               <button onClick={() => setInfoModalType('contact')} className="hover:text-emerald-400 transition-colors">
                 Contact Us
               </button>
+              <button onClick={() => setIsDonationModalOpen(true)} className="text-blue-400 hover:text-blue-300 transition-colors font-bold flex items-center gap-1">
+                <span>☕</span> Tip / Donate (GCash)
+              </button>
               <button onClick={() => setIsSuggestModalOpen(true)} className="text-amber-400 hover:text-amber-300 transition-colors font-bold">
                 💡 Suggest a Script
+              </button>
+              <button 
+                onClick={() => setIsShieldModalOpen(true)} 
+                className="text-emerald-400 hover:text-emerald-300 transition-colors font-semibold flex items-center gap-1 bg-emerald-950/40 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-xs"
+              >
+                <Shield className="w-3.5 h-3.5" /> Anti-Bot Shield (Active)
               </button>
               <button onClick={() => setInfoModalType('privacy')} className="hover:text-emerald-400 transition-colors">
                 Privacy Policy
@@ -709,6 +923,16 @@ export default function App() {
         type={infoModalType}
         isOpen={infoModalType !== null}
         onClose={() => setInfoModalType(null)}
+      />
+
+      {/* Voluntary GCash Donation / Tip Modal */}
+      <DonationModal
+        isOpen={isDonationModalOpen}
+        onClose={() => setIsDonationModalOpen(false)}
+        donationConfig={donationConfig}
+        isAdmin={isAdmin}
+        onUpdateConfig={handleUpdateDonationConfig}
+        onTriggerToast={triggerToast}
       />
 
       {/* Suggest Script Modal for Visitors */}
@@ -761,6 +985,34 @@ export default function App() {
         onClose={() => setIsChangePasswordOpen(false)}
         adminToken={adminToken}
       />
+
+      {/* Floating AI Bot Assistant */}
+      <AIAssistantWidget />
+
+      {/* Anti-Bot Security Shield Modal */}
+      <AntiBotShieldModal
+        isOpen={isShieldModalOpen}
+        onClose={() => setIsShieldModalOpen(false)}
+      />
+
+      {/* 🛡️ Verification Proof & Legit Screenshot Inspection Modal */}
+      <ProofImageModal
+        post={proofModalPost}
+        isOpen={Boolean(proofModalPost)}
+        onClose={() => setProofModalPost(null)}
+        onCopyScript={handleCopyScript}
+      />
+
+      {/* 💥 Cyber/Badass Delete Confirmation Modal */}
+      <CyberDeleteModal
+        post={deletingPost}
+        isOpen={Boolean(deletingPost)}
+        onClose={() => setDeletingPost(null)}
+        onConfirmDelete={handleConfirmCyberDelete}
+      />
+
+      {/* ✨ Futuristic Neon Cyber Cursor with Interactive States */}
+      <CustomCursor />
 
     </div>
   );

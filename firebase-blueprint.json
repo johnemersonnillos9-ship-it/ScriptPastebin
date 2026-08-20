@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "scripts": {
+      "title": "Roblox Scripts",
+      "description": "Permanent Firestore collection of published Roblox script posts in project veyron-78740",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "scriptCode": { "type": "string" },
+        "scriptHubs": { "type": "array" },
+        "status": { "type": "string" },
+        "keyStatus": { "type": "string" },
+        "isPinned": { "type": "boolean" },
+        "views": { "type": "number" },
+        "copies": { "type": "number" },
+        "likes": { "type": "number" },
+        "author": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "mobileSupported": { "type": "boolean" },
+        "pcSupported": { "type": "boolean" },
+        "features": { "type": "array" },
+        "tags": { "type": "array" },
+        "isVerifiedLegit": { "type": "boolean" },
+        "proofImageUrl": { "type": "string" },
+        "verifiedBy": { "type": "string" },
+        "verifiedExecutor": { "type": "string" },
+        "verifiedDate": { "type": "string" },
+        "verificationNotes": { "type": "string" }
+      },
+      "required": ["id", "title", "category", "scriptCode"]
+    },
+    "posts": {
+      "title": "Script Posts",
+      "description": "Collection of published Roblox script posts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "scriptCode": { "type": "string" },
+        "scriptHubs": { "type": "array" },
+        "status": { "type": "string" },
+        "keyStatus": { "type": "string" },
+        "isPinned": { "type": "boolean" },
+        "views": { "type": "number" },
+        "copies": { "type": "number" },
+        "author": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "mobileSupported": { "type": "boolean" },
+        "pcSupported": { "type": "boolean" },
+        "features": { "type": "array" },
+        "tags": { "type": "array" }
+      },
+      "required": ["id", "title", "category", "scriptCode"]
+    },
+    "config": {
+      "title": "System Configuration",
+      "description": "Admin security and site configuration",
+      "type": "object",
+      "properties": {
+        "adminPasswordHash": { "type": "string" },
+        "adminSalt": { "type": "string" },
+        "tokenSecret": { "type": "string" },
+        "siteTitle": { "type": "string" },
+        "announcement": { "type": "string" }
+      }
+    },
+    "suggestions": {
+      "title": "User Script Suggestions",
+      "description": "Requests and suggestions submitted by users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "gameName": { "type": "string" },
+        "scriptDetails": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "gameName", "scriptDetails"]
+    }
+  },
+  "firestoreRules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if true;\n    }\n  }\n}"
+}

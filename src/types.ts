@@ -29,6 +29,12 @@ export interface ScriptPost {
   features?: string[];
   mobileSupported?: boolean;
   pcSupported?: boolean;
+  isVerifiedLegit?: boolean;
+  proofImageUrl?: string;
+  verifiedBy?: string;
+  verifiedDate?: string;
+  verifiedExecutor?: string;
+  verificationNotes?: string;
 }
 
 export type CategoryType = 
@@ -46,6 +52,23 @@ export interface SiteStats {
   totalCopies: number;
   totalViews: number;
   categories: { [key: string]: number };
+}
+
+export interface DonationConfig {
+  enabled: boolean;
+  name: string;
+  number: string;
+  userId?: string;
+  note: string;
+  qrImageUrl: string;
+}
+
+export interface AppConfig {
+  adminPasswordHash?: string;
+  adminSalt?: string;
+  siteTitle: string;
+  siteSubtitle: string;
+  donation?: DonationConfig;
 }
 
 export interface ScriptSuggestion {

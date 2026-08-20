@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { 
   ArrowLeft, Copy, Check, Download, Heart, Eye, Share2, 
   Search, ShieldCheck, Terminal, Smartphone, Monitor, Flame, 
-  Calendar, User, Tag, Sparkles, ExternalLink, Lock, Shield, Clock 
+  Calendar, User, Tag, Sparkles, ExternalLink, Lock, Shield, Clock,
+  CheckCircle2, Camera, ZoomIn, X, Trash2
 } from 'lucide-react';
-import { ScriptPost } from '../types';
+import { ScriptPost, DonationConfig } from '../types';
 import { parseScriptHubs } from '../utils/hubParser';
+import { DonationCard } from './DonationCard';
 
 function getRelativeTime(dateString?: string): string {
   if (!dateString) return 'Recently';
@@ -54,6 +56,9 @@ interface ArticlePageViewProps {
   onEditPost?: (post: ScriptPost) => void;
   onDeletePost?: (postId: string) => void;
   onOpenInfoModal?: (type: 'about' | 'contact' | 'privacy' | 'disclaimer' | 'dmca') => void;
+  donationConfig?: DonationConfig;
+  onOpenDonation?: () => void;
+  onTriggerToast?: (msg: string) => void;
 }
 
 export const ArticlePageView: React.FC<ArticlePageViewProps> = ({
@@ -68,7 +73,10 @@ export const ArticlePageView: React.FC<ArticlePageViewProps> = ({
   isAdmin,
   onEditPost,
   onDeletePost,
-  onOpenInfoModal
+  onOpenInfoModal,
+  donationConfig,
+  onOpenDonation,
+  onTriggerToast
 }) => {
   const [copiedHubIndex, setCopiedHubIndex] = useState<number | null>(null);
   const [copiedMain, setCopiedMain] = useState(false);
@@ -158,6 +166,16 @@ export const ArticlePageView: React.FC<ArticlePageViewProps> = ({
                       className="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded transition-colors"
                     >
                       Edit Post
+                    </button>
+                  )}
+                  {onDeletePost && (
+                    <button
+                      onClick={() => onDeletePost(post.id)}
+                      className="text-xs bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-500/30 px-2.5 py-1 rounded transition-colors flex items-center gap-1 font-semibold"
+                      title="Obliterate this post from Firestore"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
                     </button>
                   )}
                 </div>
@@ -289,6 +307,84 @@ export const ArticlePageView: React.FC<ArticlePageViewProps> = ({
                 </div>
               </div>
 
+              {/* 🛡️ 100% VERIFIED LEGIT AUDIT CERTIFICATE & WORKING PROOF */}
+              {post.isVerifiedLegit !== false && (
+                <div className="bg-gradient-to-br from-emerald-950/40 via-zinc-900 to-teal-950/30 border border-emerald-500/40 rounded-2xl p-5 sm:p-6 shadow-xl shadow-emerald-950/20 space-y-4">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/40 shadow-inner">
+                        <CheckCircle2 className="w-6 h-6 stroke-[2.5]" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm sm:text-base font-extrabold text-white">
+                            Verified Legit &amp; Working Script
+                          </span>
+                          <span className="bg-emerald-500 text-black text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">
+                            100% TESTED
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-400">
+                          Tested by <span className="text-emerald-300 font-semibold">{post.verifiedBy || post.author || 'Admin'}</span> on <span className="text-zinc-300 font-medium">{post.verifiedExecutor || (post.executors && post.executors.length > 0 ? post.executors.join(', ') : 'Delta Mobile & PC')}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {post.proofImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const w = window.open('', '_blank');
+                          if (w) {
+                            w.document.write(`<img src="${post.proofImageUrl}" style="max-width:100%;height:auto;" />`);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 bg-emerald-900/60 hover:bg-emerald-900 text-emerald-200 text-xs font-semibold px-3 py-1.5 rounded-xl border border-emerald-500/40 transition-colors"
+                      >
+                        <Camera className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Inspect Full Proof</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* If custom proof screenshot exists, show preview thumbnail */}
+                  {post.proofImageUrl && (
+                    <div className="rounded-xl overflow-hidden bg-black border border-emerald-500/30 max-h-72 flex items-center justify-center relative group cursor-pointer"
+                      onClick={() => {
+                        const imgWin = window.open('', '_blank');
+                        if (imgWin) {
+                          imgWin.document.write(`<body style="margin:0;background:#09090b;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${post.proofImageUrl}" style="max-width:96%;max-height:96vh;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,0.8);" /></body>`);
+                        }
+                      }}
+                    >
+                      <img
+                        src={post.proofImageUrl}
+                        alt="In-Game Working Proof"
+                        className="w-full object-contain max-h-72 group-hover:scale-102 transition-transform duration-300"
+                        loading="lazy"
+                      />
+                      <div className="absolute top-2 left-2 bg-black/80 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-emerald-500/30 text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>In-Game Verification Screenshot</span>
+                      </div>
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1.5 backdrop-blur-[2px]">
+                        <ZoomIn className="w-4 h-4 text-emerald-400" />
+                        <span>Click to Open Full-Size Screenshot</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Audit Note details */}
+                  <div className="bg-zinc-950/60 rounded-xl p-3 border border-emerald-500/20 text-xs text-zinc-300 flex items-start gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-emerald-300">Verification Audit: </span>
+                      <span>{post.verificationNotes || 'Executed successfully in live Roblox servers. Features fully operational, clean UI injection, and keyless / clean loadstring validated.'}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Description & Features Box */}
               <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4">
                 <div className="text-sm sm:text-base text-zinc-200 leading-relaxed font-normal whitespace-pre-line">
@@ -391,6 +487,17 @@ export const ArticlePageView: React.FC<ArticlePageViewProps> = ({
                 </div>
               </div>
 
+              {/* Voluntary Tip & Support Developer Card */}
+              {donationConfig && onOpenDonation && onTriggerToast && (
+                <div className="pt-2">
+                  <DonationCard
+                    donationConfig={donationConfig}
+                    onOpenModal={onOpenDonation}
+                    onTriggerToast={onTriggerToast}
+                  />
+                </div>
+              )}
+
               {/* Tags section */}
               {post.tags && post.tags.length > 0 && (
                 <div className="pt-2 flex items-center gap-2 flex-wrap">
@@ -410,6 +517,15 @@ export const ArticlePageView: React.FC<ArticlePageViewProps> = ({
             {/* ================= RIGHT SIDEBAR ================= */}
             <aside className="lg:col-span-4 space-y-6">
               
+              {/* Tip / Support Creator GCash Card */}
+              {donationConfig && onOpenDonation && onTriggerToast && (
+                <DonationCard
+                  donationConfig={donationConfig}
+                  onOpenModal={onOpenDonation}
+                  onTriggerToast={onTriggerToast}
+                />
+              )}
+
               {/* Search Widget */}
               <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-lg">
                 <h3 className="text-sm font-bold text-zinc-300 uppercase tracking-wider">

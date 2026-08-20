@@ -14,6 +14,8 @@ interface NavbarProps {
   onOpenChangePassword: () => void;
   onOpenSuggestModal: () => void;
   onOpenAdminSuggestions: () => void;
+  onOpenDonation: () => void;
+  onOpenGuide: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -27,7 +29,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogoutAdmin,
   onOpenChangePassword,
   onOpenSuggestModal,
-  onOpenAdminSuggestions
+  onOpenAdminSuggestions,
+  onOpenDonation,
+  onOpenGuide
 }) => {
   const navItems = [
     { label: 'Home', value: 'All' },
@@ -80,8 +84,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onSelectCategory('All')}
             className="flex items-center gap-2.5 text-left group focus:outline-none shrink-0"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-              <Terminal className="w-5 h-5 text-zinc-950 stroke-[2.5]" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform border border-emerald-500/40 bg-zinc-900 flex items-center justify-center">
+              <img 
+                src="/src/assets/images/site_app_favicon_1787074912389.jpg" 
+                alt="ScriptPastebin Logo" 
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-white group-hover:text-emerald-400 transition-colors font-['Plus_Jakarta_Sans',sans-serif]">
@@ -117,6 +126,29 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-2 shrink-0">
+            {/* Executor & Hub Guide button (OuroborosHub style) */}
+            <button
+              onClick={onOpenGuide}
+              className="bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-300 text-xs font-bold px-3 py-2 rounded-xl border border-emerald-500/40 flex items-center gap-1.5 transition-all shadow-sm group hover:scale-[1.02]"
+              title="Step-by-step Executor & Script Guide"
+            >
+              <Terminal className="w-3.5 h-3.5 text-emerald-400 group-hover:animate-pulse" />
+              <span className="hidden sm:inline">Executor Guide</span>
+              <span className="sm:hidden">Guide</span>
+              <span className="hidden md:inline px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px] uppercase font-mono">NEW</span>
+            </button>
+
+            {/* Support / Tip GCash button */}
+            <button
+              onClick={onOpenDonation}
+              className="bg-blue-950/50 hover:bg-blue-900/60 text-blue-300 text-xs font-semibold px-3 py-2 rounded-xl border border-blue-500/30 flex items-center gap-1.5 transition-all shadow-sm group"
+              title="Tip or Support Creator via GCash"
+            >
+              <span className="text-pink-400 group-hover:scale-110 transition-transform">☕</span>
+              <span className="hidden sm:inline">Tip / GCash</span>
+              <span className="sm:hidden">Tip</span>
+            </button>
+
             {/* Suggest button */}
             <button
               onClick={onOpenSuggestModal}
@@ -124,7 +156,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               title="Suggest or Request a Script"
             >
               <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-              <span>Suggest Script</span>
+              <span className="hidden sm:inline">Suggest Script</span>
+              <span className="sm:hidden">Suggest</span>
             </button>
 
             {/* Admin Buttons */}
@@ -167,9 +200,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               { label: 'Scripts', value: 'Scripts' },
               { label: 'Blox Fruits', value: 'Blox Fruits Script' },
               { label: 'Executors', value: 'Executor' },
+              { label: '⚡ Executor Guide', value: 'guide' },
               { label: 'Fisch', value: 'Fisch' },
               { label: 'Rivals', value: 'Rivals' },
             ].map((item) => {
+              if (item.value === 'guide') {
+                return (
+                  <button
+                    key={item.label}
+                    onClick={onOpenGuide}
+                    className="px-3.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-sm"
+                  >
+                    <span>⚡ Guide & Tutorial</span>
+                  </button>
+                );
+              }
               const isSelected = activeCategory.toLowerCase() === item.value.toLowerCase() || 
                 (item.value === 'All' && activeCategory === 'All');
               return (

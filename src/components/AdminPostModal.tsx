@@ -25,6 +25,13 @@ const PRESET_IMAGES = [
   { name: 'Matrix Code', url: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&auto=format&fit=crop&q=80' }
 ];
 
+const PRESET_PROOF_IMAGES = [
+  { name: 'In-Game GUI Working Proof', url: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&auto=format&fit=crop&q=80' },
+  { name: 'Delta Executor Screenshot', url: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&auto=format&fit=crop&q=80' },
+  { name: 'Blox Fruits Farm Test Proof', url: '/src/assets/images/blox_fruits_banner_1786990729917.jpg' },
+  { name: 'Terminal / Log Execution Proof', url: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&auto=format&fit=crop&q=80' }
+];
+
 const AVAILABLE_EXECUTORS = [
   'Delta', 'Fluxus', 'Arceus X', 'Codex', 'Wave', 'Hydrogen', 'Solara', 'KRNL', 'Synapse Z'
 ];
@@ -50,6 +57,12 @@ export const AdminPostModal: React.FC<AdminPostModalProps> = ({
   const [isPinned, setIsPinned] = useState(false);
   const [mobileSupported, setMobileSupported] = useState(true);
   const [pcSupported, setPcSupported] = useState(true);
+  const [isVerifiedLegit, setIsVerifiedLegit] = useState(true);
+  const [proofImageUrl, setProofImageUrl] = useState('');
+  const [verifiedBy, setVerifiedBy] = useState('Admin');
+  const [verifiedExecutor, setVerifiedExecutor] = useState('Delta Mobile & PC');
+  const [verifiedDate, setVerifiedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [verificationNotes, setVerificationNotes] = useState('Tested in-game: Execution verified, smooth GUI rendering, 100% working, and zero ban detection.');
   const [features, setFeatures] = useState<string[]>(['Auto Farm & Fast Attack', 'No Key System']);
   const [newFeature, setNewFeature] = useState('');
   const [scriptHubs, setScriptHubs] = useState<{ id?: string; name: string; code: string }[]>([]);
@@ -141,6 +154,12 @@ export const AdminPostModal: React.FC<AdminPostModalProps> = ({
       setIsPinned(Boolean(editingPost.isPinned));
       setMobileSupported(editingPost.mobileSupported ?? true);
       setPcSupported(editingPost.pcSupported ?? true);
+      setIsVerifiedLegit(editingPost.isVerifiedLegit !== false);
+      setProofImageUrl(editingPost.proofImageUrl || '');
+      setVerifiedBy(editingPost.verifiedBy || editingPost.author || 'Admin');
+      setVerifiedExecutor(editingPost.verifiedExecutor || (editingPost.executors && editingPost.executors.length > 0 ? editingPost.executors.join(', ') : 'Delta Mobile & PC'));
+      setVerifiedDate(editingPost.verifiedDate || new Date().toISOString().split('T')[0]);
+      setVerificationNotes(editingPost.verificationNotes || 'Tested in-game: Execution verified, smooth GUI rendering, 100% working, and zero ban detection.');
       setFeatures(editingPost.features || []);
     } else {
       // Default new post state
@@ -161,6 +180,12 @@ export const AdminPostModal: React.FC<AdminPostModalProps> = ({
       setIsPinned(false);
       setMobileSupported(true);
       setPcSupported(true);
+      setIsVerifiedLegit(true);
+      setProofImageUrl('');
+      setVerifiedBy('Admin');
+      setVerifiedExecutor('Delta Mobile & PC');
+      setVerifiedDate(new Date().toISOString().split('T')[0]);
+      setVerificationNotes('Tested in-game: Execution verified, smooth GUI rendering, 100% working, and zero ban detection.');
       setFeatures(['Auto Farm & Fast Attack', 'No Key System']);
     }
   }, [editingPost, isOpen]);
@@ -267,7 +292,7 @@ export const AdminPostModal: React.FC<AdminPostModalProps> = ({
       imageUrl: imageUrl || PRESET_IMAGES[0].url,
       description: description.trim() || 'No description provided.',
       scriptCode: scriptCode.trim() || (finalHubs && finalHubs.length > 0 ? finalHubs[0].code : ''),
-      scriptHubs: finalHubs && finalHubs.length > 0 ? finalHubs : undefined,
+      ...(finalHubs && finalHubs.length > 0 ? { scriptHubs: finalHubs } : {}),
       status,
       keyStatus,
       executors,
@@ -276,6 +301,12 @@ export const AdminPostModal: React.FC<AdminPostModalProps> = ({
       isPinned,
       mobileSupported,
       pcSupported,
+      isVerifiedLegit,
+      ...(proofImageUrl.trim() ? { proofImageUrl: proofImageUrl.trim() } : {}),
+      verifiedBy: verifiedBy.trim() || author.trim() || 'Admin',
+      verifiedExecutor: verifiedExecutor.trim() || (executors.length > 0 ? executors.join(', ') : 'Delta Mobile & PC'),
+      verifiedDate: verifiedDate || new Date().toISOString().split('T')[0],
+      ...(verificationNotes.trim() ? { verificationNotes: verificationNotes.trim() } : {}),
       features
     };
 
@@ -860,6 +891,150 @@ export const AdminPostModal: React.FC<AdminPostModalProps> = ({
                     );
                   })}
                 </div>
+              </div>
+
+              {/* 🛡️ Verification Proof & Legit Audit Section */}
+              <div className="bg-emerald-950/20 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/40">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                        <span>Verification Proof &amp; Legit Badge</span>
+                        <span className="bg-emerald-500/20 text-emerald-300 text-[10px] font-mono px-2 py-0.5 rounded border border-emerald-500/30">
+                          PRO FEATURE
+                        </span>
+                      </h4>
+                      <p className="text-[11px] text-zinc-400">
+                        Display authenticated in-game working proof screenshot &amp; badge to viewers
+                      </p>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 cursor-pointer bg-emerald-950/80 px-3 py-1.5 rounded-xl border border-emerald-500/40 hover:bg-emerald-900 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={isVerifiedLegit}
+                      onChange={(e) => setIsVerifiedLegit(e.target.checked)}
+                      className="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-400"
+                    />
+                    <span className="text-xs font-bold text-emerald-300">
+                      ✓ Mark 100% Legit &amp; Verified
+                    </span>
+                  </label>
+                </div>
+
+                {isVerifiedLegit && (
+                  <div className="space-y-3 pt-2 border-t border-emerald-500/20 animate-in fade-in duration-150">
+                    {/* Proof Image URL or File Upload */}
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                        In-Game Working Screenshot / Proof Image URL
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={proofImageUrl}
+                          onChange={(e) => setProofImageUrl(e.target.value)}
+                          placeholder="https://... or paste / choose working in-game screenshot"
+                          className="flex-1 bg-zinc-950 text-xs text-zinc-100 placeholder-zinc-500 px-3 py-2 rounded-xl border border-zinc-800 focus:outline-none focus:border-emerald-500"
+                        />
+                        <label className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium px-3 py-2 rounded-xl border border-zinc-700 cursor-pointer flex items-center gap-1.5 transition-colors shrink-0">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Upload</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                const reader = new FileReader();
+                                reader.onloadend = () => {
+                                  if (typeof reader.result === 'string') {
+                                    setProofImageUrl(reader.result);
+                                  }
+                                };
+                                reader.readAsDataURL(file);
+                              }
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      {/* Preset proof options */}
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        <span className="text-[11px] text-zinc-500 self-center mr-1">Presets:</span>
+                        {PRESET_PROOF_IMAGES.map((preset) => (
+                          <button
+                            key={preset.name}
+                            type="button"
+                            onClick={() => setProofImageUrl(preset.url)}
+                            className="text-[10px] bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-emerald-300 border border-zinc-850 px-2 py-0.5 rounded-md transition-all"
+                          >
+                            {preset.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Proof Details Grid: Verifier, Executor, Date */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
+                          Verified By (Tester Name)
+                        </label>
+                        <input
+                          type="text"
+                          value={verifiedBy}
+                          onChange={(e) => setVerifiedBy(e.target.value)}
+                          placeholder="Admin / ScriptPastebin Team"
+                          className="w-full bg-zinc-950 text-xs text-zinc-200 px-3 py-1.5 rounded-lg border border-zinc-800 focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
+                          Tested Executor(s)
+                        </label>
+                        <input
+                          type="text"
+                          value={verifiedExecutor}
+                          onChange={(e) => setVerifiedExecutor(e.target.value)}
+                          placeholder="Delta Mobile, Arceus X, Wave"
+                          className="w-full bg-zinc-950 text-xs text-zinc-200 px-3 py-1.5 rounded-lg border border-zinc-800 focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
+                          Verification Date
+                        </label>
+                        <input
+                          type="date"
+                          value={verifiedDate}
+                          onChange={(e) => setVerifiedDate(e.target.value)}
+                          className="w-full bg-zinc-950 text-xs text-zinc-200 px-3 py-1.5 rounded-lg border border-zinc-800 focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
+                        Verification Audit Notes
+                      </label>
+                      <input
+                        type="text"
+                        value={verificationNotes}
+                        onChange={(e) => setVerificationNotes(e.target.value)}
+                        placeholder="Tested in-game: Execution verified, smooth GUI rendering, 100% working..."
+                        className="w-full bg-zinc-950 text-xs text-zinc-200 px-3 py-1.5 rounded-lg border border-zinc-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Device Support & Pinned Toggle */}

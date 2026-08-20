@@ -110,7 +110,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Current passcode (e.g. admin123)"
+                placeholder="Enter current passcode"
                 className="w-full bg-zinc-950 text-sm text-zinc-100 px-3.5 py-2 rounded-xl border border-zinc-800 focus:outline-none focus:border-emerald-500"
               />
             </div>

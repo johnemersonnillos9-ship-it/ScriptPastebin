@@ -31,6 +31,8 @@ export const SuggestScriptModal: React.FC<SuggestScriptModalProps> = ({
   const [requestedFeatures, setRequestedFeatures] = useState('');
   const [scriptLinkOrNotes, setScriptLinkOrNotes] = useState('');
   const [userNickname, setUserNickname] = useState('');
+  const [honeypotValue, setHoneypotValue] = useState('');
+  const [formStartTime] = useState<number>(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +57,9 @@ export const SuggestScriptModal: React.FC<SuggestScriptModalProps> = ({
           gameName: gameName.trim(),
           requestedFeatures: requestedFeatures.trim() || 'General auto farm / No key script',
           scriptLinkOrNotes: scriptLinkOrNotes.trim(),
-          userNickname: userNickname.trim() || 'Anonymous Gamer'
+          userNickname: userNickname.trim() || 'Anonymous Gamer',
+          _honeypot: honeypotValue,
+          formStartTime
         })
       });
 
@@ -124,6 +128,20 @@ export const SuggestScriptModal: React.FC<SuggestScriptModalProps> = ({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[75vh]">
+            {/* Anti-Bot Invisible Honeypot Field */}
+            <div className="absolute opacity-0 -z-50 pointer-events-none h-0 w-0 overflow-hidden" aria-hidden="true">
+              <label htmlFor="website_url_hp">Website URL</label>
+              <input
+                id="website_url_hp"
+                type="text"
+                name="_honeypot"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypotValue}
+                onChange={(e) => setHoneypotValue(e.target.value)}
+              />
+            </div>
+
             {error && (
               <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs font-medium">
                 {error}
